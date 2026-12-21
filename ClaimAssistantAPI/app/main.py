@@ -2,8 +2,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from agent_framework.foundry import FoundryChatClient
-from azure.identity import DefaultAzureCredential
+from agent_framework.openai import OpenAIChatCompletionClient
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,8 +10,10 @@ from pydantic import BaseModel, Field
 
 from app.agents.orchestrator import create_orchestrator
 
-load_dotenv()
+load_dotenv(override=True)
 logger = logging.getLogger("claim-assistant-api")
+
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
 class ClaimQueryRequest(BaseModel):
@@ -26,10 +27,10 @@ class ClaimQueryResponse(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    client = FoundryChatClient(
-        project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
-        model=os.environ["FOUNDRY_MODEL"],
-        credential=DefaultAzureCredential(),
+    client = OpenAIChatCompletionClient(
+        model=os.environ["GROQ_MODEL"],
+        api_key=os.environ["GROQ_API_KEY"],
+        base_url=GROQ_BASE_URL,
     )
     app.state.orchestrator = create_orchestrator(client)
     yield

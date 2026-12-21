@@ -1,6 +1,5 @@
 fastapi
 uvicorn[standard]
 python-dotenv
-azure-identity
-agent-framework-foundry
+agent-framework-openai
 pyodbc
