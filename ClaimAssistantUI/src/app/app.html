@@ -1,0 +1,56 @@
+<header class="hero">
+  <h1>Welcome to Claim Assistant</h1>
+  <p>
+    Your AI-powered assistant for insurance claims. Enter a claim ID, ask a question, and get
+    instant answers about claim status, coverage, documents, and next steps.
+  </p>
+</header>
+
+<main class="assistant">
+  <section class="chat" aria-live="polite">
+    @if (messages().length === 0) {
+      <p class="placeholder">Replies from the Claim Assistant will appear here.</p>
+    }
+    @for (msg of messages(); track $index) {
+      <div class="message" [class]="msg.role">
+        <span class="label">
+          @switch (msg.role) {
+            @case ('user') {
+              You (Claim {{ msg.claimId }})
+            }
+            @case ('assistant') {
+              Claim Assistant
+            }
+            @default {
+              Error
+            }
+          }
+        </span>
+        <p>{{ msg.text }}</p>
+      </div>
+    }
+    @if (loading()) {
+      <div class="message assistant"><p>Thinking...</p></div>
+    }
+  </section>
+
+  <form class="query-form" (ngSubmit)="send()">
+    <input
+      type="text"
+      name="claimId"
+      [(ngModel)]="claimId"
+      placeholder="Claim ID (e.g. CLM-1001)"
+      required
+    />
+    <textarea
+      name="query"
+      [(ngModel)]="query"
+      rows="3"
+      placeholder="Ask about this claim..."
+      required
+    ></textarea>
+    <button type="submit" [disabled]="loading() || !claimId.trim() || !query.trim()">
+      {{ loading() ? 'Sending...' : 'Ask Assistant' }}
+    </button>
+  </form>
+</main>

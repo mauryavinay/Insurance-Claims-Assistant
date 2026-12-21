@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+azure-identity
+agent-framework-foundry
+pyodbc
