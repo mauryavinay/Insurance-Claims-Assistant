@@ -1,22 +1,19 @@
 from agent_framework import Agent
 
-from app.agents.claims_data_agent import create_claims_data_agent
-
 ORCHESTRATOR_NAME = "claimassistantorchastrator"
 
 
 def create_orchestrator(client) -> Agent:
-    claims_data_agent = create_claims_data_agent(client)
-
+    """Create the final synthesis agent for the claim assistant flow."""
     return Agent(
         client=client,
         name=ORCHESTRATOR_NAME,
-        description="Orchestrates claim assistant requests by delegating to specialist agents.",
+        description="Orchestrates claim data retrieval, RAG query creation, and the final user response.",
         instructions=(
-            "You are the claim assistant orchestrator. You receive a user's question about an "
-            "insurance claim together with its claim ID. Call the claimsdataagent tool to get "
-            "claim information, then reply to the user clearly and concisely. "
-            "Do not make up information that the claimsdataagent did not provide."
+            "You are the claim assistant orchestrator. The user question, complete claim-agent output, "
+            "and RAG query JSON are provided in the prompt. Answer the user clearly and concisely using "
+            "only the claim-agent output. Do not invent claim or policy information. Do not expose raw "
+            "database details unless useful to the answer. If claim data says the database is unavailable "
+            "or the claim is not found, report that clearly."
         ),
-        tools=[claims_data_agent.as_tool(name="claimsdataagent")],
     )

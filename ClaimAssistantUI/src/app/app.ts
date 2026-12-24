@@ -1,6 +1,7 @@
+import { JsonPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ClaimApiService } from './claim-api.service';
+import { ClaimApiService, RagQuery, RagResponse } from './claim-api.service';
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'error';
@@ -10,7 +11,7 @@ interface ChatMessage {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, JsonPipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -20,7 +21,10 @@ export class App {
   protected claimId = '';
   protected query = '';
   protected readonly loading = signal(false);
-  protected readonly messages = signal<ChatMessage[]>([]);
+  protected readonly messages = signal<ChatMessage[]>(new Array<ChatMessage>());
+  protected readonly claimData = signal<Record<string, unknown> | null>(null);
+  protected readonly ragQueries = signal<RagQuery[]>(new Array<RagQuery>());
+  protected readonly ragResponses = signal<RagResponse[]>(new Array<RagResponse>());
 
   protected send(): void {
     const claimId = this.claimId.trim();
@@ -34,15 +38,19 @@ export class App {
     this.loading.set(true);
 
     this.api.ask({ claimId, query }).subscribe({
-      next: (reply) => {
-        this.messages.update((m) => [...m, { role: 'assistant', text: reply }]);
+      next: (data) => {
+        this.claimData.set(data.claimData ?? null);
+        this.ragQueries.set(data.ragQueries ?? new Array<RagQuery>());
+        this.ragResponses.set(data.ragResponses ?? new Array<RagResponse>());
+        this.messages.update((m) => [...m, { role: 'assistant', text: data.reply }]);
         this.loading.set(false);
       },
-      error: () => {
-        this.messages.update((m) => [
-          ...m,
-          { role: 'error', text: 'Unable to reach the claim assistant. Please try again.' },
-        ]);
+      error: (error: unknown) => {
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Unable to reach the claim assistant. Please try again.';
+        this.messages.update((m) => [...m, { role: 'error', text: message }]);
         this.loading.set(false);
       },
     });

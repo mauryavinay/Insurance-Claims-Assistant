@@ -34,6 +34,44 @@
     }
   </section>
 
+  @if (claimData(); as claim) {
+    <section class="details">
+      <details>
+        <summary>Claim Database Data</summary>
+        <pre>{{ claim | json }}</pre>
+      </details>
+
+      @if (ragQueries().length) {
+        <details>
+          <summary>RAG Queries ({{ ragQueries().length }})</summary>
+          @for (item of ragQueries(); track $index) {
+            <article>
+              <strong>{{ item.topic }}</strong>
+              <span>{{ item.collection }}</span>
+              <p>{{ item.query }}</p>
+            </article>
+          }
+        </details>
+      }
+
+      @if (ragResponses().length) {
+        <details>
+          <summary>RAG Responses ({{ ragResponses().length }})</summary>
+          @for (item of ragResponses(); track $index) {
+            <article>
+              <strong>{{ item.topic }}</strong>
+              <span>Status: {{ item.statusCode ?? 'Unavailable' }}</span>
+              @if (item.error) {
+                <p class="rag-error">{{ item.error }}</p>
+              }
+              <pre>{{ item.response | json }}</pre>
+            </article>
+          }
+        </details>
+      }
+    </section>
+  }
+
   <form class="query-form" (ngSubmit)="send()">
     <input
       type="text"

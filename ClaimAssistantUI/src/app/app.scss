@@ -83,6 +83,50 @@
   }
 }
 
+.details {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  details {
+    background: #fff;
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  article {
+    border-top: 1px solid #e5e7eb;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+
+    span {
+      display: block;
+      color: #64748b;
+      font-size: 0.8rem;
+    }
+  }
+
+  pre {
+    max-height: 320px;
+    overflow: auto;
+    background: #f8fafc;
+    border-radius: 6px;
+    padding: 0.75rem;
+    white-space: pre-wrap;
+  }
+
+  .rag-error {
+    color: #991b1b;
+  }
+}
+
 .query-form {
   margin-top: 1rem;
   display: flex;

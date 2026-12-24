@@ -1,8 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, throwError, timeout } from 'rxjs';
 
-// TODO: point this to the agentic claims API endpoint.
 export const CLAIM_API_URL = 'http://localhost:5000/api/claims/query';
 
 export interface ClaimQueryRequest {
@@ -10,17 +9,49 @@ export interface ClaimQueryRequest {
   query: string;
 }
 
+export interface RagQuery {
+  topic: string;
+  collection: string;
+  query: string;
+}
+
+export interface RagResponse {
+  topic: string;
+  collection: string;
+  query: string;
+  payload: {
+    query: string;
+    result_count: number;
+    environment: string;
+  };
+  statusCode: number | null;
+  response: unknown;
+  error: string | null;
+}
+
+export interface ClaimQueryResponse {
+  reply: string;
+  claimData: Record<string, unknown>;
+  ragQueries: RagQuery[];
+  ragResponses: RagResponse[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ClaimApiService {
   private readonly http = inject(HttpClient);
 
-  ask(request: ClaimQueryRequest): Observable<string> {
+  ask(request: ClaimQueryRequest): Observable<ClaimQueryResponse> {
     return this.http
-      .post<{ reply?: string; response?: string } | string>(CLAIM_API_URL, request)
+      .post<ClaimQueryResponse>(CLAIM_API_URL, request)
       .pipe(
-        map((res) =>
-          typeof res === 'string' ? res : (res.reply ?? res.response ?? JSON.stringify(res)),
-        ),
+        timeout(180_000),
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse) {
+            const detail = (error.error as { detail?: string } | null)?.detail;
+            return throwError(() => new Error(detail || `Claim API request failed (${error.status}).`));
+          }
+          return throwError(() => new Error('Claim API request failed or timed out.'));
+        }),
       );
   }
 }
