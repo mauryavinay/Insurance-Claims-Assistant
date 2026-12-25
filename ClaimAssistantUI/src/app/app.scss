@@ -164,3 +164,115 @@
     }
   }
 }
+
+.progress-panel {
+  margin-top: 1rem;
+  background: #fff;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  padding: 1rem;
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+  }
+}
+
+.progress-step {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  color: #1e40af;
+
+  &.completed {
+    color: #166534;
+  }
+
+  strong {
+    display: block;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: #64748b;
+    font-size: 0.85rem;
+  }
+}
+
+.progress-indicator {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.view-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0.25rem;
+  background: #e8eef8;
+  border-radius: 10px;
+
+  button {
+    flex: 1;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: #fff;
+      color: #1e40af;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+    }
+  }
+}
+
+.recommendation-card {
+  margin-top: 1rem;
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+
+  .decision-label {
+    color: #64748b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 0.35rem 0;
+    font-size: 1.8rem;
+
+    &.approved { color: #166534; }
+    &.rejected { color: #991b1b; }
+    &.on-hold { color: #9a6700; }
+  }
+
+  h3 {
+    margin: 1.25rem 0 0.5rem;
+  }
+
+  li {
+    margin-bottom: 0.35rem;
+  }
+
+  .confidence,
+  .recommendation-summary,
+  .next-action {
+    line-height: 1.5;
+  }
+}
+
+.empty-recommendation {
+  text-align: center;
+  color: #64748b;
+}

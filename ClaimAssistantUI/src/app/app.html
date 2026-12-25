@@ -7,69 +7,190 @@
 </header>
 
 <main class="assistant">
-  <section class="chat" aria-live="polite">
-    @if (messages().length === 0) {
-      <p class="placeholder">Replies from the Claim Assistant will appear here.</p>
-    }
-    @for (msg of messages(); track $index) {
-      <div class="message" [class]="msg.role">
-        <span class="label">
-          @switch (msg.role) {
-            @case ('user') {
-              You (Claim {{ msg.claimId }})
-            }
-            @case ('assistant') {
-              Claim Assistant
-            }
-            @default {
-              Error
-            }
-          }
-        </span>
-        <p>{{ msg.text }}</p>
-      </div>
-    }
-    @if (loading()) {
-      <div class="message assistant"><p>Thinking...</p></div>
-    }
-  </section>
+  <nav class="view-tabs" aria-label="Claim result view">
+    <button
+      type="button"
+      [class.active]="activeTab() === 'user'"
+      (click)="setActiveTab('user')"
+    >
+      User
+    </button>
+    <button
+      type="button"
+      [class.active]="activeTab() === 'support'"
+      (click)="setActiveTab('support')"
+    >
+      Support Analyst
+    </button>
+  </nav>
 
-  @if (claimData(); as claim) {
-    <section class="details">
-      <details>
-        <summary>Claim Database Data</summary>
-        <pre>{{ claim | json }}</pre>
-      </details>
-
-      @if (ragQueries().length) {
-        <details>
-          <summary>RAG Queries ({{ ragQueries().length }})</summary>
-          @for (item of ragQueries(); track $index) {
-            <article>
-              <strong>{{ item.topic }}</strong>
-              <span>{{ item.collection }}</span>
-              <p>{{ item.query }}</p>
-            </article>
-          }
-        </details>
-      }
-
-      @if (ragResponses().length) {
-        <details>
-          <summary>RAG Responses ({{ ragResponses().length }})</summary>
-          @for (item of ragResponses(); track $index) {
-            <article>
-              <strong>{{ item.topic }}</strong>
-              <span>Status: {{ item.statusCode ?? 'Unavailable' }}</span>
-              @if (item.error) {
-                <p class="rag-error">{{ item.error }}</p>
-              }
-              <pre>{{ item.response | json }}</pre>
-            </article>
-          }
-        </details>
+  @if (loading()) {
+    <section class="progress-panel" aria-live="polite">
+      <h2>Processing claim {{ claimId }}</h2>
+      @for (step of progressSteps(); track step.step) {
+        <div class="progress-step" [class.completed]="step.status === 'completed'">
+          <span class="progress-indicator">
+            {{ step.status === 'completed' ? '✓' : '•' }}
+          </span>
+          <div>
+            <strong>{{ step.label }}</strong>
+            @if (step.status === 'started') {
+              <p>{{ step.elapsedSeconds }} sec</p>
+            } @else {
+              <p>Completed in {{ step.elapsedSeconds }} sec</p>
+            }
+          </div>
+        </div>
       }
     </section>
+  }
+
+  @if (activeTab() === 'user') {
+    @if (recommendationData(); as recommendation) {
+      <section class="recommendation-card">
+        <span class="decision-label">Claim Recommendation</span>
+        <h2 [class]="recommendation.decision === 'APPROVED' ? 'approved' : recommendation.decision === 'REJECTED' ? 'rejected' : 'on-hold'">
+          {{ recommendation.decision === 'ON_HOLD' ? 'ON HOLD' : recommendation.decision }}
+        </h2>
+        <p class="confidence"><strong>Confidence:</strong> {{ recommendation.confidence }}</p>
+        @if (recommendation.summary) {
+          <p class="recommendation-summary">{{ recommendation.summary }}</p>
+        }
+
+        @if (recommendation.decisionPoints?.length) {
+          <h3>Decision Points</h3>
+          <ol>
+            @for (point of recommendation.decisionPoints; track $index) {
+              <li>{{ point }}</li>
+            }
+          </ol>
+        }
+
+        @if (recommendation.decision === 'ON_HOLD') {
+          @if (recommendation.onHoldRecommendations?.length) {
+            <h3>Recommended Actions</h3>
+            <ul>
+              @for (point of recommendation.onHoldRecommendations; track $index) {
+                <li>{{ point }}</li>
+              }
+            </ul>
+          }
+          @if (recommendation.missingEvidence?.length) {
+            <h3>Evidence Needed</h3>
+            <ul>
+              @for (point of recommendation.missingEvidence; track $index) {
+                <li>{{ point }}</li>
+              }
+            </ul>
+          }
+        }
+
+        @if (recommendation.recommendedNextAction) {
+          <p class="next-action">
+            <strong>Next Action:</strong> {{ recommendation.recommendedNextAction }}
+          </p>
+        }
+      </section>
+    } @else if (!loading()) {
+      <section class="recommendation-card empty-recommendation">
+        <p>Submit a claim query to view the final recommendation.</p>
+      </section>
+    }
+  } @else {
+    <section class="chat" aria-live="polite">
+      @if (messages().length === 0) {
+        <p class="placeholder">Replies from the Claim Assistant will appear here.</p>
+      }
+      @for (msg of messages(); track $index) {
+        <div class="message" [class]="msg.role">
+          <span class="label">
+            @switch (msg.role) {
+              @case ('user') {
+                You (Claim {{ msg.claimId }})
+              }
+              @case ('assistant') {
+                Claim Assistant
+              }
+              @default {
+                Error
+              }
+            }
+          </span>
+          <p>{{ msg.text }}</p>
+        </div>
+      }
+      @if (loading()) {
+        <div class="message assistant"><p>Processing...</p></div>
+      }
+    </section>
+
+    @if (claimData(); as claim) {
+      <section class="details">
+        <details>
+          <summary>Claim Database Data</summary>
+          <pre>{{ claim | json }}</pre>
+        </details>
+
+        @if (ragQueries().length) {
+          <details>
+            <summary>RAG Queries ({{ ragQueries().length }})</summary>
+            @for (item of ragQueries(); track $index) {
+              <article>
+                <strong>{{ item.topic }}</strong>
+                <span>{{ item.collection }}</span>
+                <p>{{ item.query }}</p>
+              </article>
+            }
+          </details>
+        }
+
+        @if (ragResponses().length) {
+          <details>
+            <summary>RAG Responses ({{ ragResponses().length }})</summary>
+            @for (item of ragResponses(); track $index) {
+              <article>
+                <strong>{{ item.topic }}</strong>
+                <span>Status: {{ item.statusCode ?? 'Unavailable' }}</span>
+                @if (item.error) {
+                  <p class="rag-error">{{ item.error }}</p>
+                }
+                <pre>{{ item.response | json }}</pre>
+              </article>
+            }
+          </details>
+        }
+
+        @if (analysisData(); as analysis) {
+          <details>
+            <summary>Claim Analysis</summary>
+            <pre>{{ analysis | json }}</pre>
+          </details>
+        }
+
+        @if (recommendationData(); as recommendation) {
+          <details>
+            <summary>Recommendation: {{ recommendation.decision }}</summary>
+            <pre>{{ recommendation | json }}</pre>
+          </details>
+        }
+
+        @if (modelProviders().length) {
+          <details>
+            <summary>Model Providers</summary>
+            @for (provider of modelProviders(); track $index) {
+              <p>{{ provider }}</p>
+            }
+          </details>
+        }
+
+        @if (timings(); as timing) {
+          <details>
+            <summary>Pipeline Timings</summary>
+            <pre>{{ timing | json }}</pre>
+          </details>
+        }
+      </section>
+    }
   }
 
   <form class="query-form" (ngSubmit)="send()">

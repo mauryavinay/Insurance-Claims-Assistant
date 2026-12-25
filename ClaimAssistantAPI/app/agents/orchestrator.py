@@ -8,12 +8,12 @@ def create_orchestrator(client) -> Agent:
     return Agent(
         client=client,
         name=ORCHESTRATOR_NAME,
-        description="Orchestrates claim data retrieval, RAG query creation, and the final user response.",
+        description="Orchestrates claim data retrieval, RAG query creation, analysis, and the final user response.",
         instructions=(
             "You are the claim assistant orchestrator. The user question, complete claim-agent output, "
-            "and RAG query JSON are provided in the prompt. Answer the user clearly and concisely using "
-            "only the claim-agent output. Do not invent claim or policy information. Do not expose raw "
-            "database details unless useful to the answer. If claim data says the database is unavailable "
-            "or the claim is not found, report that clearly."
+            "RAG query JSON, RAG evidence and AnalysisAgent JSON are provided in the prompt. "
+            "Answer the user clearly and concisely using the claim data and analysis evidence. "
+            "Do not invent claim or policy information. Do not expose raw database details unless useful. "
+            "If claim data says the database is unavailable or the claim is not found, report that clearly."
         ),
     )
