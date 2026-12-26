@@ -1,4 +1,5 @@
 import json
+import time
 from typing import Annotated
 
 from agent_framework import tool
@@ -15,21 +16,13 @@ from app.dbaccess import (
     get_policy,
 )
 
+DB_RETRY_DELAY_SECONDS = 5
+DB_MAX_RETRIES = 2
 
-def get_claim_data(claim_id: str) -> dict:
-    """Fetch complete claim database data as a dictionary."""
-    normalized_claim_id = claim_id.strip()
 
-    try:
-        claim = get_claim(normalized_claim_id)
-    except (DatabaseConfigError, DatabaseError) as exc:
-        return {
-            "claimFound": None,
-            "claimId": normalized_claim_id,
-            "databaseError": str(exc),
-            "message": "The claim database is currently unavailable.",
-        }
-
+def _fetch_claim_data_once(normalized_claim_id: str) -> dict:
+    """Fetch a claim and all related database records once."""
+    claim = get_claim(normalized_claim_id)
     if claim is None:
         return {
             "claimFound": False,
@@ -37,23 +30,46 @@ def get_claim_data(claim_id: str) -> dict:
             "message": "No claim found.",
         }
 
-    result: dict = {
-        "claimFound": True,
-        "claimId": normalized_claim_id,
-        "claimEvents": claim,
-    }
-
     customer_id = claim.get("CustomerId")
     policy_number = claim.get("PolicyNumber")
     hospital_id = claim.get("HospitalId")
 
-    result["customer"] = get_customer(customer_id) if customer_id is not None else None
-    result["policy"] = get_policy(policy_number) if policy_number is not None else None
-    result["medicalHistory"] = get_medical_history(customer_id) if customer_id is not None else []
-    result["claimDocuments"] = get_claim_documents(normalized_claim_id)
-    result["hospital"] = get_hospital(hospital_id) if hospital_id is not None else None
+    return {
+        "claimFound": True,
+        "claimId": normalized_claim_id,
+        "claimEvents": claim,
+        "customer": get_customer(customer_id) if customer_id is not None else None,
+        "policy": get_policy(policy_number) if policy_number is not None else None,
+        "medicalHistory": get_medical_history(customer_id) if customer_id is not None else [],
+        "claimDocuments": get_claim_documents(normalized_claim_id),
+        "hospital": get_hospital(hospital_id) if hospital_id is not None else None,
+    }
 
-    return result
+
+def get_claim_data(claim_id: str) -> dict:
+    """Fetch complete claim data, retrying database outages 5 seconds apart."""
+    normalized_claim_id = claim_id.strip()
+    last_error: DatabaseConfigError | DatabaseError | None = None
+
+    for attempt in range(DB_MAX_RETRIES + 1):
+        try:
+            result = _fetch_claim_data_once(normalized_claim_id)
+            result["dbLookupAttempts"] = attempt + 1
+            result["dbRetries"] = attempt
+            return result
+        except (DatabaseConfigError, DatabaseError) as exc:
+            last_error = exc
+            if attempt < DB_MAX_RETRIES:
+                time.sleep(DB_RETRY_DELAY_SECONDS)
+
+    return {
+        "claimFound": None,
+        "claimId": normalized_claim_id,
+        "databaseError": str(last_error),
+        "message": "The claim database is currently unavailable.",
+        "dbLookupAttempts": DB_MAX_RETRIES + 1,
+        "dbRetries": DB_MAX_RETRIES,
+    }
 
 
 @tool(
