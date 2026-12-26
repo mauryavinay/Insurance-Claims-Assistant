@@ -8,7 +8,7 @@ import httpx
 logger = logging.getLogger(__name__)
 
 RAG_API_URL = "https://claim-intel-rag-api-e9hkaph8ayfbcyec.centralindia-01.azurewebsites.net/chat"
-RAG_DELAY_SECONDS = 2
+RAG_DELAY_SECONDS = 5
 RAG_502_RETRY_COUNT = 2
 
 
